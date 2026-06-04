@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>時刻と時刻の間の時間 ランダム5問</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #ffffff;
+    font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  #app {
+    position: relative;
+    width: 1024px;
+    height: 768px;
+    background: #ffffff;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  #questionTitle {
+    position: absolute;
+    top: 28px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    font-size: 42px;
+    font-weight: 900;
+    color: #111111;
+    letter-spacing: 0.04em;
+  }
+
+  #clockArea {
+    position: absolute;
+    left: 58px;
+    top: 135px;
+    width: 908px;
+    height: 400px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .clockBox {
+    position: relative;
+    width: 360px;
+    height: 360px;
+    transition: opacity 500ms ease;
+  }
+
+  svg.clockSvg {
+    width: 360px;
+    height: 360px;
+    overflow: visible;
+  }
+
+  #arrow {
+    position: absolute;
+    left: 445px;
+    top: 285px;
+    width: 130px;
+    height: 56px;
+    transition: opacity 500ms ease;
+    z-index: 1;
+  }
+
+  #arrow::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 18px;
+    width: 92px;
+    height: 20px;
+    background: #fff7bb;
+    border: 2px solid #b8b28b;
+  }
+
+  #arrow::after {
+    content: "";
+    position: absolute;
+    left: 86px;
+    top: 4px;
+    width: 0;
+    height: 0;
+    border-top: 28px solid transparent;
+    border-bottom: 28px solid transparent;
+    border-left: 44px solid #fff7bb;
+    filter:
+      drop-shadow(1px 0 0 #b8b28b)
+      drop-shadow(0 1px 0 #b8b28b)
+      drop-shadow(0 -1px 0 #b8b28b);
+  }
+
+  #answer {
+    position: absolute;
+    left: 392px;
+    top: 210px;
+    width: 230px;
+    text-align: left;
+    font-size: 58px;
+    font-weight: 900;
+    color: #ff0000;
+    opacity: 0;
+    transition: opacity 250ms ease;
+    z-index: 5;
+  }
+
+  #answer.show {
+    opacity: 1;
+  }
+
+  #nextButton {
+    position: absolute;
+    left: 50%;
+    bottom: 52px;
+    transform: translateX(-50%);
+    min-width: 230px;
+    height: 66px;
+    padding: 0 32px;
+    border: 3px solid #222222;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #222222;
+    font-size: 28px;
+    font-weight: 900;
+    cursor: pointer;
+    opacity: 0.25;
+    pointer-events: none;
+  }
+
+  #nextButton.enabled {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .fade {
+    opacity: 0.16;
+  }
+
+  .clock-border {
+    stroke: #8fb8dc;
+    stroke-width: 6;
+    fill: #ffffff;
+  }
+
+  .tick {
+    stroke: #111111;
+    stroke-linecap: round;
+  }
+
+  .hour-number {
+    font-size: 36px;
+    font-weight: 500;
+    fill: #111111;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+
+  .hour-hand {
+    stroke: #111111;
+    stroke-width: 13;
+    stroke-linecap: butt;
+  }
+
+  .minute-hand {
+    stroke: #f07a3b;
+    stroke-width: 7;
+    stroke-linecap: round;
+  }
+
+  .center-dot {
+    fill: #ffffff;
+    stroke: #f06b59;
+    stroke-width: 5;
+  }
+
+  .blue-line {
+    stroke: #0072bc;
+    stroke-width: 7;
+    stroke-linecap: round;
+    fill: none;
+  }
+
+  .red-line {
+    stroke: #ff0000;
+    stroke-width: 7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+  }
+
+  .hidden {
+    opacity: 0;
+  }
+
+  .show {
+    opacity: 1;
+  }
+
+  .draw {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1200;
+    animation: drawLine 620ms ease forwards;
+  }
+
+  .draw-fast {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1200;
+    animation: drawLine 420ms ease forwards;
+  }
+
+  @keyframes drawLine {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @media (max-width: 1024px), (max-height: 768px) {
+    #app {
+      transform: scale(min(calc(100vw / 1024), calc(100vh / 768)));
+      transform-origin: center center;
+    }
+  }
+</style>
+</head>
+<body>
+<main id="app" aria-label="時刻と時刻の間の時間を求めるランダム5問アプリ">
+  <div id="questionTitle">1問目</div>
+  <div id="arrow" aria-hidden="true"></div>
+
+  <div id="clockArea">
+    <div class="clockBox" id="leftClockBox">
+      <svg id="leftClock" class="clockSvg" viewBox="0 0 360 360" aria-label="はじめの時刻"></svg>
+    </div>
+    <div class="clockBox" id="rightClockBox">
+      <svg id="rightClock" class="clockSvg" viewBox="0 0 360 360" aria-label="あとの時刻"></svg>
+    </div>
+  </div>
+
+  <div id="answer"></div>
+  <button id="nextButton" type="button">次の問題へ</button>
+</main>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+const DURATIONS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+
+let problems = [];
+let problemIndex = 0;
+let step = 0;
+let currentProblem = null;
+let petalSegments = [];
+
+const app = document.getElementById("app");
+const leftSvg = document.getElementById("leftClock");
+const rightSvg = document.getElementById("rightClock");
+const leftBox = document.getElementById("leftClockBox");
+const rightBox = document.getElementById("rightClockBox");
+const arrow = document.getElementById("arrow");
+const title = document.getElementById("questionTitle");
+const answer = document.getElementById("answer");
+const nextButton = document.getElementById("nextButton");
+
+function randomChoice(array) {
+  return array[Math.floor(Math.random() * array.length)];
+}
+
+function wrapHour(hour) {
+  while (hour > 12) hour -= 12;
+  while (hour < 1) hour += 12;
+  return hour;
+}
+
+function generateProblem() {
+  const startHour = randomChoice([1,2,3,4,5,6,7,8,9,10,11,12]);
+  const startMinute = randomChoice(MINUTES);
+  const duration = randomChoice(DURATIONS);
+
+  const totalMinutes = startMinute + duration;
+  const hourCarry = Math.floor(totalMinutes / 60);
+  const endMinute = totalMinutes % 60;
+  const endHour = wrapHour(startHour + hourCarry);
+
+  return {
+    startHour,
+    startMinute,
+    endHour,
+    endMinute,
+    duration,
+    answer: `${duration}分`,
+    key: `${startHour}:${startMinute}-${endHour}:${endMinute}-${duration}`
+  };
+}
+
+function generateFiveProblems() {
+  const result = [];
+  const used = new Set();
+
+  let guard = 0;
+  while (result.length < 5 && guard < 500) {
+    const p = generateProblem();
+    guard++;
+
+    if (used.has(p.key)) continue;
+
+    used.add(p.key);
+    result.push(p);
+  }
+
+  return result;
+}
+
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS(NS, tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    el.setAttribute(key, value);
+  }
+  return el;
+}
+
+function minuteAngle(minute) {
+  return -90 + minute * 6;
+}
+
+function polarPoint(minute, radius) {
+  const angle = minuteAngle(minute) * Math.PI / 180;
+  const cx = 180;
+  const cy = 180;
+  return {
+    x: cx + radius * Math.cos(angle),
+    y: cy + radius * Math.sin(angle)
+  };
+}
+
+function handPointFromAngle(angleDeg, length) {
+  const angle = angleDeg * Math.PI / 180;
+  const cx = 180;
+  const cy = 180;
+  return {
+    x: cx + length * Math.cos(angle),
+    y: cy + length * Math.sin(angle)
+  };
+}
+
+function lineFromMinute(minute, radius = 193) {
+  const p = polarPoint(minute, radius);
+  return svgEl("line", {
+    x1: 180,
+    y1: 180,
+    x2: p.x.toFixed(1),
+    y2: p.y.toFixed(1),
+    class: "blue-line hidden"
+  });
+}
+
+function createArcPath(startMinute, endMinuteUnwrapped, radius) {
+  const s = polarPoint(startMinute, radius);
+  const endMinute = endMinuteUnwrapped % 60;
+  const e = polarPoint(endMinute, radius);
+  const delta = endMinuteUnwrapped - startMinute;
+  const largeArc = delta > 30 ? 1 : 0;
+  return `M ${s.x.toFixed(1)} ${s.y.toFixed(1)} A ${radius} ${radius} 0 ${largeArc} 1 ${e.x.toFixed(1)} ${e.y.toFixed(1)}`;
+}
+
+function createPetalPath(startMinuteUnwrapped, endMinuteUnwrapped, anchorRadius, controlRadius) {
+  const s = polarPoint(startMinuteUnwrapped % 60, anchorRadius);
+  const e = polarPoint(endMinuteUnwrapped % 60, anchorRadius);
+  const mid = (startMinuteUnwrapped + endMinuteUnwrapped) / 2;
+  const c = polarPoint(mid % 60, controlRadius);
+
+  return `M ${s.x.toFixed(1)} ${s.y.toFixed(1)} Q ${c.x.toFixed(1)} ${c.y.toFixed(1)} ${e.x.toFixed(1)} ${e.y.toFixed(1)}`;
+}
+
+function drawClock(svg, hour, minute) {
+  svg.innerHTML = "";
+
+  svg.appendChild(svgEl("circle", {
+    cx: 180,
+    cy: 180,
+    r: 165,
+    class: "clock-border"
+  }));
+
+  for (let i = 0; i < 60; i++) {
+    const outer = polarPoint(i, 158);
+    const inner = polarPoint(i, i % 5 === 0 ? 134 : 150);
+    svg.appendChild(svgEl("line", {
+      x1: outer.x.toFixed(1),
+      y1: outer.y.toFixed(1),
+      x2: inner.x.toFixed(1),
+      y2: inner.y.toFixed(1),
+      class: "tick",
+      "stroke-width": i % 5 === 0 ? 4 : 1.6
+    }));
+  }
+
+  for (let n = 1; n <= 12; n++) {
+    const minutePos = n * 5;
+    const p = polarPoint(minutePos, 116);
+    const text = svgEl("text", {
+      x: p.x.toFixed(1),
+      y: p.y.toFixed(1),
+      class: "hour-number"
+    });
+    text.textContent = String(n);
+    svg.appendChild(text);
+  }
+
+  const hourAngle = -90 + ((hour % 12) + minute / 60) * 30;
+  const minuteAngleDeg = minuteAngle(minute);
+
+  const hp = handPointFromAngle(hourAngle, 100);
+  svg.appendChild(svgEl("line", {
+    x1: 180,
+    y1: 180,
+    x2: hp.x.toFixed(1),
+    y2: hp.y.toFixed(1),
+    class: "hour-hand"
+  }));
+
+  const mp = handPointFromAngle(minuteAngleDeg, 142);
+  svg.appendChild(svgEl("line", {
+    x1: 180,
+    y1: 180,
+    x2: mp.x.toFixed(1),
+    y2: mp.y.toFixed(1),
+    class: "minute-hand"
+  }));
+
+  svg.appendChild(svgEl("circle", {
+    cx: 180,
+    cy: 180,
+    r: 9,
+    class: "center-dot"
+  }));
+}
+
+function reveal(el, drawClass = "") {
+  el.classList.remove("hidden");
+  el.classList.add("show");
+
+  if (drawClass) {
+    el.classList.remove("draw", "draw-fast");
+    void el.getBoundingClientRect();
+    el.classList.add(drawClass);
+  }
+}
+
+function buildOverlays() {
+  const p = currentProblem;
+
+  const leftStartLine = lineFromMinute(p.startMinute);
+  leftStartLine.id = "leftStartLine";
+  leftSvg.appendChild(leftStartLine);
+
+  const leftEndLine = lineFromMinute(p.endMinute);
+  leftEndLine.id = "leftEndLine";
+  leftSvg.appendChild(leftEndLine);
+
+  const rightEndLine = lineFromMinute(p.endMinute);
+  rightEndLine.id = "rightEndLine";
+  rightSvg.appendChild(rightEndLine);
+
+  const start = p.startMinute;
+  const end = p.startMinute + p.duration;
+
+  const baseArc = svgEl("path", {
+    id: "baseArc",
+    class: "red-line hidden",
+    d: createArcPath(start, end, 164)
+  });
+  leftSvg.appendChild(baseArc);
+
+  petalSegments = [];
+  for (let m = start; m < end; m += 5) {
+    const path = svgEl("path", {
+      class: "red-line hidden petal",
+      d: createPetalPath(m, m + 5, 164, 206)
+    });
+    leftSvg.appendChild(path);
+    petalSegments.push(path);
+  }
+}
+
+function loadProblem(index) {
+  problemIndex = index;
+  currentProblem = problems[problemIndex];
+  step = 0;
+
+  title.textContent = `${problemIndex + 1}問目`;
+  answer.textContent = currentProblem.answer;
+  answer.classList.remove("show");
+
+  rightBox.classList.remove("fade");
+  arrow.classList.remove("fade");
+
+  nextButton.classList.remove("enabled");
+  nextButton.textContent = problemIndex === problems.length - 1 ? "もう一度" : "次の問題へ";
+
+  drawClock(leftSvg, currentProblem.startHour, currentProblem.startMinute);
+  drawClock(rightSvg, currentProblem.endHour, currentProblem.endMinute);
+  buildOverlays();
+}
+
+function startNewSet() {
+  problems = generateFiveProblems();
+  loadProblem(0);
+}
+
+function getEl(id) {
+  return document.getElementById(id);
+}
+
+function isFinished() {
+  return step >= 5 + petalSegments.length + 1;
+}
+
+function nextStep() {
+  if (isFinished()) return;
+
+  step++;
+
+  if (step === 1) {
+    reveal(getEl("leftStartLine"), "draw-fast");
+  } else if (step === 2) {
+    reveal(getEl("rightEndLine"), "draw-fast");
+  } else if (step === 3) {
+    reveal(getEl("leftEndLine"), "draw-fast");
+  } else if (step === 4) {
+    rightBox.classList.add("fade");
+    arrow.classList.add("fade");
+  } else if (step === 5) {
+    reveal(getEl("baseArc"), "draw");
+  } else {
+    const petalIndex = step - 6;
+    if (petalIndex >= 0 && petalIndex < petalSegments.length) {
+      reveal(petalSegments[petalIndex], "draw-fast");
+    } else {
+      answer.classList.add("show");
+      nextButton.classList.add("enabled");
+    }
+  }
+}
+
+app.addEventListener("click", () => {
+  nextStep();
+});
+
+app.addEventListener("touchstart", (event) => {
+  event.preventDefault();
+  nextStep();
+}, { passive: false });
+
+window.addEventListener("keydown", (event) => {
+  if (event.key === " " || event.key === "Enter" || event.key === "ArrowRight") {
+    event.preventDefault();
+    nextStep();
+  }
+});
+
+nextButton.addEventListener("click", (event) => {
+  event.stopPropagation();
+  if (!nextButton.classList.contains("enabled")) return;
+
+  if (problemIndex === problems.length - 1) {
+    startNewSet();
+  } else {
+    loadProblem(problemIndex + 1);
+  }
+});
+
+startNewSet();
+</script>
+</body>
+</html>
